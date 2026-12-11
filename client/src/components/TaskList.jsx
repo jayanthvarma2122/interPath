@@ -1,15 +1,19 @@
-
 import TaskCard from "./TaskCard";
 
-function TaskList({ tasks }) {
+function TaskList({ tasks, updateTask, deleteTask }) {
   if (tasks.length === 0) {
-    return <p>No tasks available. Add your first task!</p>;
+    return <p className="empty-message">No matching tasks found.</p>;
   }
 
   return (
     <div className="task-list">
       {tasks.map((task) => (
-        <TaskCard key={task.id} task={task} />
+        <TaskCard
+          key={task.id}
+          task={task}
+          updateTask={updateTask}
+          deleteTask={deleteTask}
+        />
       ))}
     </div>
   );
