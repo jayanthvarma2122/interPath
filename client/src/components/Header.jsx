@@ -1,16 +1,17 @@
+import { Link } from "react-router-dom";
 
 function Header() {
-  return (
-    <header className="header">
-      <h1>StudyAI</h1>
+    return (
+        <header className="header">
+            <h1>StudyAI</h1>
 
-      <nav>
-        <a href="/">Dashboard</a>
-        <a href="/">Tasks</a>
-        <a href="/">Study Planner</a>
-      </nav>
-    </header>
-  );
+            <nav>
+                <Link to="/dashboard">Dashboard</Link>
+                <Link to="/dashboard">Tasks</Link>
+                <Link to="/dashboard">Study Planner</Link>
+            </nav>
+        </header>
+    );
 }
 
 export default Header;
