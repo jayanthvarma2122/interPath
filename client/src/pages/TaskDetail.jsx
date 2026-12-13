@@ -4,15 +4,23 @@ import { useTasks } from "../context/TaskContext";
 
 function TaskDetail() {
     const { id } = useParams();
+
     const { getTaskById } = useTasks();
 
     const task = getTaskById(id);
 
     if (!task) {
         return (
-            <div>
-                <h2>Task not found</h2>
-                <Link to="/dashboard">Back to Dashboard</Link>
+            <div className="task-detail">
+                <h2>Task Not Found</h2>
+
+                <p>
+                    The requested task does not exist.
+                </p>
+
+                <Link to="/dashboard">
+                    Back to Dashboard
+                </Link>
             </div>
         );
     }
@@ -34,6 +42,19 @@ function TaskDetail() {
             <p>
                 <strong>Status:</strong> {task.status}
             </p>
+
+            {task.description && (
+                <p>
+                    <strong>Description:</strong>
+                    {" "}{task.description}
+                </p>
+            )}
+
+            {task.dueDate && (
+                <p>
+                    <strong>Due Date:</strong> {task.dueDate}
+                </p>
+            )}
 
             <Link to="/dashboard">
                 Back to Dashboard

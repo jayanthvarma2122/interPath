@@ -4,7 +4,15 @@ import AddTaskForm from "../components/AddTaskForm";
 import SearchBar from "../components/SearchBar";
 import FilterTabs from "../components/FilterTabs";
 import TaskList from "../components/TaskList";
+
+import LoadingSpinner from "../components/LoadingSpinner";
+import ErrorMessage from "../components/ErrorMessage";
+import EmptyState from "../components/EmptyState";
+import StatsBar from "../components/StatsBar";
+
 import { useTasks } from "../context/TaskContext";
+import { getTasks } from "../services/taskService";
+import useFetch from "../hooks/useFetch";
 
 function Dashboard() {
     const {
@@ -19,13 +27,24 @@ function Dashboard() {
         visibleTasks
     } = useTasks();
 
+    // Fetch initial task data from mock API
+    const {
+        loading,
+        error
+    } = useFetch(getTasks, []);
+
     return (
         <div className="container">
             <Header />
 
             <main>
                 <h1>My Dashboard</h1>
-                <p>Manage your study tasks in one place.</p>
+
+                <p>
+                    Manage your study tasks in one place.
+                </p>
+
+                <StatsBar tasks={tasks} />
 
                 <AddTaskForm addTask={addTask} />
 
@@ -39,15 +58,21 @@ function Dashboard() {
                     setActiveFilter={setActiveFilter}
                 />
 
-                <h3>
-                    Total Tasks: {tasks.length}
-                </h3>
+                <h2>My Tasks</h2>
 
-                <TaskList
-                    tasks={visibleTasks}
-                    updateTask={updateTask}
-                    deleteTask={deleteTask}
-                />
+                {loading ? (
+                    <LoadingSpinner />
+                ) : error ? (
+                    <ErrorMessage message={error} />
+                ) : visibleTasks.length === 0 ? (
+                    <EmptyState />
+                ) : (
+                    <TaskList
+                        tasks={visibleTasks}
+                        updateTask={updateTask}
+                        deleteTask={deleteTask}
+                    />
+                )}
             </main>
         </div>
     );
