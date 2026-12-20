@@ -1,27 +1,33 @@
 
 let tasks = [];
+let lastTaskId = 0;
+
+const generateTaskId = () => {
+    const now = Date.now();
+    lastTaskId = now > lastTaskId ? now : lastTaskId + 1;
+    return lastTaskId;
+};
 
 
 const getAllTasks = (req, res) => {
-    let result = [...tasks];
+    let result = tasks.filter(
+        task => task.userId === req.user.id
+    );
 
     const { status, priority, sort, order } = req.query;
 
-    
     if (status) {
         result = result.filter(
             task => task.status.toLowerCase() === status.toLowerCase()
         );
     }
 
-    
     if (priority) {
         result = result.filter(
             task => task.priority.toLowerCase() === priority.toLowerCase()
         );
     }
 
-    
     if (sort === "date") {
         result.sort((a, b) => {
             const dateA = a.dueDate
@@ -48,7 +54,9 @@ const getAllTasks = (req, res) => {
 
 const getTaskById = (req, res, next) => {
     const task = tasks.find(
-        task => task.id === Number(req.params.id)
+        task =>
+            task.id === Number(req.params.id) &&
+            task.userId === req.user.id
     );
 
     if (!task) {
@@ -66,8 +74,9 @@ const getTaskById = (req, res, next) => {
 
 const createTask = (req, res) => {
     const newTask = {
-        id: Date.now(),
+        id: generateTaskId(),
         ...req.body,
+        userId: req.user.id,
         createdAt: new Date().toISOString()
     };
 
@@ -83,7 +92,9 @@ const createTask = (req, res) => {
 
 const updateTask = (req, res, next) => {
     const taskIndex = tasks.findIndex(
-        task => task.id === Number(req.params.id)
+        task =>
+            task.id === Number(req.params.id) &&
+            task.userId === req.user.id
     );
 
     if (taskIndex === -1) {
@@ -92,10 +103,11 @@ const updateTask = (req, res, next) => {
         return next(error);
     }
 
+    const { userId, id, ...updates } = req.body;
+
     tasks[taskIndex] = {
         ...tasks[taskIndex],
-        ...req.body,
-        id: tasks[taskIndex].id
+        ...updates
     };
 
     res.status(200).json({
@@ -108,7 +120,9 @@ const updateTask = (req, res, next) => {
 
 const deleteTask = (req, res, next) => {
     const taskIndex = tasks.findIndex(
-        task => task.id === Number(req.params.id)
+        task =>
+            task.id === Number(req.params.id) &&
+            task.userId === req.user.id
     );
 
     if (taskIndex === -1) {
