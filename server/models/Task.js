@@ -14,6 +14,12 @@ const taskSchema = new mongoose.Schema(
             trim: true,
             maxlength: [80, "Subject must be 80 characters or less"]
         },
+        subjectId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "Subject",
+            default: null,
+            index: true
+        },
         description: {
             type: String,
             trim: true,
@@ -71,5 +77,6 @@ const taskSchema = new mongoose.Schema(
 taskSchema.index({ userId: 1, createdAt: -1 });
 taskSchema.index({ userId: 1, status: 1, priority: 1 });
 taskSchema.index({ userId: 1, dueDate: 1 });
+taskSchema.index({ title: "text", subject: "text", description: "text" });
 
 module.exports = mongoose.model("Task", taskSchema);

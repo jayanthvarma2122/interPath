@@ -7,6 +7,8 @@ dotenv.config();
 const connectDB = require("./config/database");
 const taskRoutes = require("./routes/taskRoutes");
 const authRoutes = require("./routes/authRoutes");
+const subjectRoutes = require("./routes/subjectRoutes");
+const statsRoutes = require("./routes/statsRoutes");
 const logger = require("./middleware/logger");
 
 const {
@@ -29,6 +31,8 @@ app.get("/api/health", (req, res) => {
 
 app.use("/api/auth", authRoutes);
 app.use("/api/tasks", taskRoutes);
+app.use("/api/subjects", subjectRoutes);
+app.use("/api/stats", statsRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
