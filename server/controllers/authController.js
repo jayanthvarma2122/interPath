@@ -1,14 +1,11 @@
-const crypto = require("crypto");
-const bcrypt = require("bcryptjs");
+const mongoose = require("mongoose");
 const jwt = require("jsonwebtoken");
-
-
-let users = [];
+const User = require("../models/User");
 
 const generateToken = (user) => {
     return jwt.sign(
         {
-            id: user.id,
+            id: user._id.toString(),
             email: user.email
         },
         process.env.JWT_SECRET,
@@ -18,8 +15,7 @@ const generateToken = (user) => {
     );
 };
 
-
-const register = async (req, res) => {
+const register = async (req, res, next) => {
     try {
         const { name, email, password } = req.body || {};
 
@@ -43,9 +39,7 @@ const register = async (req, res) => {
 
         const normalizedEmail = email.trim().toLowerCase();
 
-        const existingUser = users.find(
-            user => user.email === normalizedEmail
-        );
+        const existingUser = await User.findOne({ email: normalizedEmail });
 
         if (existingUser) {
             return res.status(409).json({
@@ -54,16 +48,11 @@ const register = async (req, res) => {
             });
         }
 
-        const hashedPassword = await bcrypt.hash(password, 10);
-
-        const newUser = {
-            id: crypto.randomUUID(),
+        const newUser = await User.create({
             name: name.trim(),
             email: normalizedEmail,
-            password: hashedPassword
-        };
-
-        users.push(newUser);
+            password
+        });
 
         const token = generateToken(newUser);
 
@@ -72,22 +61,24 @@ const register = async (req, res) => {
             message: "Registration successful",
             token,
             user: {
-                id: newUser.id,
+                id: newUser._id.toString(),
                 name: newUser.name,
                 email: newUser.email
             }
         });
-
     } catch (error) {
-        res.status(500).json({
-            success: false,
-            message: "Registration failed"
-        });
+        if (error.code === 11000) {
+            return res.status(409).json({
+                success: false,
+                message: "User already exists"
+            });
+        }
+
+        next(error);
     }
 };
 
-
-const login = async (req, res) => {
+const login = async (req, res, next) => {
     try {
         const { email, password } = req.body || {};
 
@@ -103,8 +94,8 @@ const login = async (req, res) => {
 
         const normalizedEmail = email.trim().toLowerCase();
 
-        const user = users.find(
-            item => item.email === normalizedEmail
+        const user = await User.findOne({ email: normalizedEmail }).select(
+            "+password"
         );
 
         if (!user) {
@@ -114,10 +105,7 @@ const login = async (req, res) => {
             });
         }
 
-        const isMatch = await bcrypt.compare(
-            password,
-            user.password
-        );
+        const isMatch = await user.comparePassword(password);
 
         if (!isMatch) {
             return res.status(401).json({
@@ -133,39 +121,45 @@ const login = async (req, res) => {
             message: "Login successful",
             token,
             user: {
-                id: user.id,
+                id: user._id.toString(),
                 name: user.name,
                 email: user.email
             }
         });
-
     } catch (error) {
-        res.status(500).json({
-            success: false,
-            message: "Login failed"
-        });
+        next(error);
     }
 };
 
-
-const getMe = (req, res) => {
-    const user = users.find(item => item.id === req.user.id);
-
-    if (!user) {
-        return res.status(401).json({
-            success: false,
-            message: "Not authorized. User not found."
-        });
-    }
-
-    res.status(200).json({
-        success: true,
-        user: {
-            id: user.id,
-            name: user.name,
-            email: user.email
+const getMe = async (req, res, next) => {
+    try {
+        if (!mongoose.Types.ObjectId.isValid(req.user.id)) {
+            return res.status(401).json({
+                success: false,
+                message: "Not authorized. Invalid user token."
+            });
         }
-    });
+
+        const user = await User.findById(req.user.id);
+
+        if (!user) {
+            return res.status(401).json({
+                success: false,
+                message: "Not authorized. User not found."
+            });
+        }
+
+        res.status(200).json({
+            success: true,
+            user: {
+                id: user._id.toString(),
+                name: user.name,
+                email: user.email
+            }
+        });
+    } catch (error) {
+        next(error);
+    }
 };
 
 module.exports = {
