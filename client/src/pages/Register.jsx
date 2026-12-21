@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -8,19 +7,37 @@ function Register() {
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [error, setError] = useState("");
+    const [isSubmitting, setIsSubmitting] = useState(false);
 
     const { register } = useAuth();
     const navigate = useNavigate();
 
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault();
+        setError("");
 
-        const result = register(name, email, password);
+        if (name.trim().length < 2) {
+            setError("Name must be at least 2 characters.");
+            return;
+        }
 
-        if (result.success) {
-            navigate("/dashboard");
-        } else {
-            setError(result.message);
+        if (password.length < 6) {
+            setError("Password must contain at least 6 characters.");
+            return;
+        }
+
+        setIsSubmitting(true);
+
+        try {
+            const result = await register(name.trim(), email.trim(), password);
+
+            if (result.success) {
+                navigate("/dashboard", { replace: true });
+            } else {
+                setError(result.message);
+            }
+        } finally {
+            setIsSubmitting(false);
         }
     };
 
@@ -34,6 +51,8 @@ function Register() {
                     placeholder="Enter your name"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
+                    autoComplete="name"
+                    minLength={2}
                     required
                 />
 
@@ -42,20 +61,25 @@ function Register() {
                     placeholder="Enter your email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
+                    autoComplete="email"
                     required
                 />
 
                 <input
                     type="password"
-                    placeholder="Create a password"
+                    placeholder="Create a password (min. 6 characters)"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
+                    autoComplete="new-password"
+                    minLength={6}
                     required
                 />
 
-                {error && <p>{error}</p>}
+                {error && <p className="auth-error">{error}</p>}
 
-                <button type="submit">Register</button>
+                <button type="submit" disabled={isSubmitting}>
+                    {isSubmitting ? "Creating account..." : "Register"}
+                </button>
             </form>
 
             <p>

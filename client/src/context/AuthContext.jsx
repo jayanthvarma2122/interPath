@@ -1,76 +1,90 @@
+import {
+    createContext,
+    useContext,
+    useState,
+    useEffect
+} from "react";
 
-import { createContext, useContext } from "react";
-import useLocalStorage from "../hooks/useLocalStorage";
+import {
+    registerUser,
+    loginUser,
+    logoutUser,
+    getCurrentUser
+} from "../services/authService";
 
 const AuthContext = createContext();
 
 export function AuthProvider({ children }) {
-    const [user, setUser] = useLocalStorage("studyai_user", null);
-    const [users, setUsers] = useLocalStorage("studyai_users", []);
+    const [user, setUser] = useState(null);
+    const [loading, setLoading] = useState(true);
 
-    const register = (name, email, password) => {
-        const existingUser = users.find(
-            (u) => u.email === email
-        );
+    
+    useEffect(() => {
+        const checkUser = async () => {
+            try {
+                const currentUser = await getCurrentUser();
+                setUser(currentUser);
+            } catch (error) {
+                setUser(null);
+            } finally {
+                setLoading(false);
+            }
+        };
 
-        if (existingUser) {
+        checkUser();
+    }, []);
+
+    
+    const register = async (name, email, password) => {
+        try {
+            const data = await registerUser({
+                name,
+                email,
+                password
+            });
+
+            setUser(data.user);
+
+            return {
+                success: true,
+                message: data.message
+            };
+        } catch (error) {
             return {
                 success: false,
-                message: "Email already registered"
+                message: error.message
             };
         }
-
-        const newUser = {
-            id: Date.now(),
-            name,
-            email,
-            password
-        };
-
-        setUsers([...users, newUser]);
-
-        setUser({
-            id: newUser.id,
-            name: newUser.name,
-            email: newUser.email
-        });
-
-        return {
-            success: true,
-            message: "Registration successful"
-        };
     };
 
-    const login = (email, password) => {
-        const existingUser = users.find(
-            (u) => u.email === email && u.password === password
-        );
+    
+    const login = async (email, password) => {
+        try {
+            const data = await loginUser(email, password);
 
-        if (!existingUser) {
+            setUser(data.user);
+
+            return {
+                success: true,
+                message: data.message
+            };
+        } catch (error) {
             return {
                 success: false,
-                message: "Invalid email or password"
+                message: error.message
             };
         }
-
-        setUser({
-            id: existingUser.id,
-            name: existingUser.name,
-            email: existingUser.email
-        });
-
-        return {
-            success: true,
-            message: "Login successful"
-        };
     };
 
+    
     const logout = () => {
+        logoutUser();
         setUser(null);
     };
 
     const value = {
         user,
+        loading,
         isAuthenticated: !!user,
         register,
         login,

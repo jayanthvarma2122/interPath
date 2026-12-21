@@ -1,4 +1,3 @@
-
 import Header from "../components/Header";
 import AddTaskForm from "../components/AddTaskForm";
 import SearchBar from "../components/SearchBar";
@@ -11,8 +10,6 @@ import EmptyState from "../components/EmptyState";
 import StatsBar from "../components/StatsBar";
 
 import { useTasks } from "../context/TaskContext";
-import { getTasks } from "../services/taskService";
-import useFetch from "../hooks/useFetch";
 
 function Dashboard() {
     const {
@@ -24,14 +21,10 @@ function Dashboard() {
         setSearchText,
         activeFilter,
         setActiveFilter,
-        visibleTasks
-    } = useTasks();
-
-    // Fetch initial task data from mock API
-    const {
+        visibleTasks,
         loading,
         error
-    } = useFetch(getTasks, []);
+    } = useTasks();
 
     return (
         <div className="container">

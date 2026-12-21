@@ -1,52 +1,57 @@
+import {
+    apiRequest,
+    getToken,
+    saveToken,
+    removeToken,
+} from "./api";
 
-const USERS_KEY = "studyai_users";
+export { getToken };
 
 export const registerUser = async (userData) => {
-    const users = JSON.parse(
-        localStorage.getItem(USERS_KEY) || "[]"
-    );
+    const data = await apiRequest("/auth/register", {
+        method: "POST",
+        body: JSON.stringify(userData),
+    });
 
-    const existingUser = users.find(
-        (user) => user.email === userData.email
-    );
-
-    if (existingUser) {
-        throw new Error("User already exists");
+    if (data.token) {
+        saveToken(data.token);
     }
 
-    const newUser = {
-        id: Date.now(),
-        ...userData
-    };
-
-    users.push(newUser);
-
-    localStorage.setItem(
-        USERS_KEY,
-        JSON.stringify(users)
-    );
-
-    return newUser;
+    return data;
 };
 
 export const loginUser = async (email, password) => {
-    const users = JSON.parse(
-        localStorage.getItem(USERS_KEY) || "[]"
-    );
+    const data = await apiRequest("/auth/login", {
+        method: "POST",
+        body: JSON.stringify({ email, password }),
+    });
 
-    const user = users.find(
-        (item) =>
-            item.email === email &&
-            item.password === password
-    );
-
-    if (!user) {
-        throw new Error("Invalid email or password");
+    if (data.token) {
+        saveToken(data.token);
     }
 
-    return user;
+    return data;
 };
 
-export const logoutUser = async () => {
-    return true;
+export const getCurrentUser = async () => {
+    const token = getToken();
+
+    if (!token) {
+        return null;
+    }
+
+    try {
+        const data = await apiRequest("/auth/me");
+        return data.user;
+    } catch (error) {
+        if (error.status === 401) {
+            removeToken();
+            return null;
+        }
+        throw error;
+    }
+};
+
+export const logoutUser = () => {
+    removeToken();
 };
