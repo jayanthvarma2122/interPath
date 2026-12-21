@@ -1,25 +1,33 @@
-
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
 function Login() {
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [error, setError] = useState("");
+    const [isSubmitting, setIsSubmitting] = useState(false);
 
     const { login } = useAuth();
     const navigate = useNavigate();
+    const location = useLocation();
+    const redirectPath = location.state?.from?.pathname || "/dashboard";
 
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault();
+        setError("");
+        setIsSubmitting(true);
 
-        const result = login(email, password);
+        try {
+            const result = await login(email.trim(), password);
 
-        if (result.success) {
-            navigate("/dashboard");
-        } else {
-            setError(result.message);
+            if (result.success) {
+                navigate(redirectPath, { replace: true });
+            } else {
+                setError(result.message);
+            }
+        } finally {
+            setIsSubmitting(false);
         }
     };
 
@@ -33,6 +41,7 @@ function Login() {
                     placeholder="Enter your email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
+                    autoComplete="email"
                     required
                 />
 
@@ -41,16 +50,19 @@ function Login() {
                     placeholder="Enter your password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
+                    autoComplete="current-password"
                     required
                 />
 
-                {error && <p>{error}</p>}
+                {error && <p className="auth-error">{error}</p>}
 
-                <button type="submit">Login</button>
+                <button type="submit" disabled={isSubmitting}>
+                    {isSubmitting ? "Logging in..." : "Login"}
+                </button>
             </form>
 
             <p>
-                Don't have an account?{" "}
+                Don&apos;t have an account?{" "}
                 <Link to="/register">Register here</Link>
             </p>
 

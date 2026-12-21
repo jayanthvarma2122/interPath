@@ -1,76 +1,59 @@
-const TASKS_KEY = "studyai_tasks";
+import { apiRequest } from "./api";
 
+const sanitizeTaskPayload = (taskData = {}) => {
+    const {
+        title,
+        subject,
+        subjectId,
+        description,
+        priority,
+        status,
+        dueDate,
+    } = taskData;
 
-export const getTasks = async () => {
-    try {
-        const tasks = JSON.parse(
-            localStorage.getItem(TASKS_KEY) || "[]"
-        );
-
-        return tasks;
-    } catch (error) {
-        throw new Error("Unable to load tasks");
-    }
+    const payload = { title, subject, priority, status };
+    if (subjectId !== undefined && subjectId !== "") payload.subjectId = subjectId;
+    if (description !== undefined) payload.description = description;
+    if (dueDate !== undefined && dueDate !== "") payload.dueDate = dueDate;
+    return payload;
 };
 
+export const getTasks = async (queryParams = {}) => {
+    const params = new URLSearchParams();
+    for (const [key, value] of Object.entries(queryParams)) {
+        if (value !== undefined && value !== null && value !== "") {
+            params.set(key, String(value));
+        }
+    }
+    const queryString = params.toString();
+    const endpoint = queryString ? `/tasks?${queryString}` : "/tasks";
+    const data = await apiRequest(endpoint);
+    return data.data || [];
+};
 
 export const getTaskById = async (id) => {
-    const tasks = await getTasks();
-
-    return tasks.find(
-        (task) => task.id === Number(id)
-    ) || null;
+    const data = await apiRequest(`/tasks/${id}`);
+    return data.data;
 };
-
 
 export const createTask = async (taskData) => {
-    const tasks = await getTasks();
-
-    const newTask = {
-        ...taskData,
-        id: Date.now()
-    };
-
-    tasks.push(newTask);
-
-    localStorage.setItem(
-        TASKS_KEY,
-        JSON.stringify(tasks)
-    );
-
-    return newTask;
+    const data = await apiRequest("/tasks", {
+        method: "POST",
+        body: JSON.stringify(sanitizeTaskPayload(taskData)),
+    });
+    return data.data;
 };
 
-
-export const updateTask = async (updatedTask) => {
-    const tasks = await getTasks();
-
-    const updatedTasks = tasks.map((task) =>
-        task.id === updatedTask.id
-            ? updatedTask
-            : task
-    );
-
-    localStorage.setItem(
-        TASKS_KEY,
-        JSON.stringify(updatedTasks)
-    );
-
-    return updatedTask;
+export const updateTask = async (id, taskData) => {
+    const data = await apiRequest(`/tasks/${id}`, {
+        method: "PUT",
+        body: JSON.stringify(sanitizeTaskPayload(taskData)),
+    });
+    return data.data;
 };
-
 
 export const deleteTask = async (id) => {
-    const tasks = await getTasks();
-
-    const updatedTasks = tasks.filter(
-        (task) => task.id !== id
-    );
-
-    localStorage.setItem(
-        TASKS_KEY,
-        JSON.stringify(updatedTasks)
-    );
-
-    return true;
+    return apiRequest(`/tasks/${id}`, {
+        method: "DELETE",
+    });
 };

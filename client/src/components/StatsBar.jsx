@@ -1,16 +1,22 @@
-function StatsBar({ tasks }) {
-    const total = tasks.length;
+function StatsBar({ tasks = [] }) {
+    const safeTasks = Array.isArray(tasks)
+        ? tasks.filter(
+            task => task && typeof task === "object"
+        )
+        : [];
 
-    const pending = tasks.filter(
-        (task) => task.status === "Pending"
+    const total = safeTasks.length;
+
+    const pending = safeTasks.filter(
+        task => task.status === "Pending"
     ).length;
 
-    const inProgress = tasks.filter(
-        (task) => task.status === "In-Progress"
+    const inProgress = safeTasks.filter(
+        task => task.status === "In-Progress"
     ).length;
 
-    const completed = tasks.filter(
-        (task) => task.status === "Completed"
+    const completed = safeTasks.filter(
+        task => task.status === "Completed"
     ).length;
 
     return (
